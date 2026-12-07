@@ -45,6 +45,48 @@ export type DynamicEmailProps = {
   elements: MailElementSchema[]
 }
 
+export function buildPlainEmailHtml(props: DynamicEmailProps): string {
+  const pixels: string[] = []
+  const body = props.elements
+    .map((element) => {
+      switch (element.type) {
+        case "text":
+          return `<div>${element.text}</div>`
+        case "heading":
+          return `<div style="font-size:18px;font-weight:bold;">${element.text}</div>`
+        case "code":
+          return `<pre>${esc(element.text)}</pre>`
+        case "line":
+          return `<hr style="border:0;border-top:1px solid #e5e5e5;margin:16px 0;">`
+        case "spacing":
+          return `<div style="height:12px;"></div>`
+        case "button":
+          return element.url
+            ? `<div><a href="${esc(element.url)}" style="font-weight:bold;">${esc(element.label ?? "Click here")}</a></div>`
+            : ""
+        case "image": {
+          if (!element.url) {
+            return ""
+          }
+          const url = esc(element.url)
+          if (element.url.includes("/email-topic/open?")) {
+            pixels.push(`<img src="${url}" width="1" height="1" alt="">`)
+            return ""
+          }
+          return `<img src="${url}" alt="" style="max-width:100%;height:auto;">`
+        }
+        default:
+          return ""
+      }
+    })
+    .join("\n")
+  const preheader = props.preheader
+    ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">${esc(props.preheader)}</div>`
+    : ""
+
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(props.subject)}</title></head><body style="margin:0;">${preheader}<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222222;">${body}</div>${pixels.join("")}</body></html>`
+}
+
 export function elementToMjml(element: MailElementSchema): string {
   switch (element.type) {
     // mj-raw passes content through as raw HTML — intentionally unescaped so that
