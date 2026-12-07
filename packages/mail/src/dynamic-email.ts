@@ -1,7 +1,6 @@
-import mjml2html from "mjml"
 import type { Transporter } from "nodemailer"
 import {
-  buildMjmlTemplate,
+  buildPlainEmailHtml,
   type DynamicEmailProps,
 } from "./emails/dynamic-template"
 import { keys } from "./keys"
@@ -12,20 +11,11 @@ export type {
   MailElementSchema,
 } from "./emails/dynamic-template"
 
+// biome-ignore lint/suspicious/useAwait: Preserve the asynchronous public API.
 export async function renderDynamicEmailHtml(
   props: DynamicEmailProps,
 ): Promise<string> {
-  const { html, errors } = await mjml2html(buildMjmlTemplate(props), {
-    validationLevel: "soft",
-  })
-
-  if (errors.length > 0) {
-    throw new Error(
-      `mjml render error: ${errors.map((e) => e.formattedMessage).join(", ")}`,
-    )
-  }
-
-  return html
+  return buildPlainEmailHtml(props)
 }
 
 export const sendDynamicEmail = async (
